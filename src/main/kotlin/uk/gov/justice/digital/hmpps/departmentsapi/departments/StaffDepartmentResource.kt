@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import io.swagger.v3.oas.annotations.tags.Tag
 import org.springframework.http.MediaType
+import org.springframework.security.access.prepost.PreAuthorize
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RequestMapping
@@ -47,7 +48,7 @@ class StaffDepartmentResource(private val service: DepartmentService) {
     ],
   )
   @GetMapping("/{staffId}/departments/activeAt/{establishmentCode}")
-  // TEMPORARY: @PreAuthorize removed for Postman testing. Restore the STAFF_ASSIGNMENTS role check before merging.
+  @PreAuthorize("hasAnyAuthority('ROLE_DEPARTMENTS__STAFF_ASSIGNMENTS_RW', 'ROLE_DEPARTMENTS__STAFF_ASSIGNMENTS_RO')")
   fun getActiveDepartmentsForStaff(
     @PathVariable("staffId") staffId: Long,
     @PathVariable("establishmentCode") establishmentCode: String,
