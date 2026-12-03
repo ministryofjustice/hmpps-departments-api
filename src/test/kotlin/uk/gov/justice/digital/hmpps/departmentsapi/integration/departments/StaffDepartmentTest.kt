@@ -45,7 +45,7 @@ class StaffDepartmentTest : IntegrationTestBase() {
     staffDepartmentRepository.save(StaffDepartmentModel(UUID.randomUUID(), assignedToOtherStaff.id, "MDI", 111111L))
     staffDepartmentRepository.save(StaffDepartmentModel(UUID.randomUUID(), assignedAtOtherEstablishment.id, "LEI", 485926L))
 
-    webTestClient.get().uri("/staff/485926/departments/activeAt/MDI")
+    webTestClient.get().uri("/departments/activeAt/MDI/forStaff/485926")
       .headers(setAuthorisation(scopes = listOf(), roles = listOf("ROLE_DEPARTMENTS__STAFF_ASSIGNMENTS_RO")))
       .exchange()
       .expectStatus().isOk
@@ -61,7 +61,7 @@ class StaffDepartmentTest : IntegrationTestBase() {
     establishmentDepartmentRepository.save(EstablishmentDepartmentModel(UUID.randomUUID(), department.id, "MDI", true))
     staffDepartmentRepository.save(StaffDepartmentModel(UUID.randomUUID(), department.id, "MDI", 111111L))
 
-    webTestClient.get().uri("/staff/485926/departments/activeAt/MDI")
+    webTestClient.get().uri("/departments/activeAt/MDI/forStaff/485926")
       .headers(setAuthorisation(scopes = listOf(), roles = listOf("ROLE_DEPARTMENTS__STAFF_ASSIGNMENTS_RW")))
       .exchange()
       .expectStatus().isOk
@@ -71,7 +71,7 @@ class StaffDepartmentTest : IntegrationTestBase() {
 
   @Test
   fun `returns forbidden without a staff assignments role, even with the read scope`() {
-    webTestClient.get().uri("/staff/485926/departments/activeAt/MDI")
+    webTestClient.get().uri("/departments/activeAt/MDI/forStaff/485926")
       .headers(setAuthorisation(roles = listOf("ROLE_DEPARTMENTS__DEPARTMENTS_RW")))
       .exchange()
       .expectStatus().isForbidden

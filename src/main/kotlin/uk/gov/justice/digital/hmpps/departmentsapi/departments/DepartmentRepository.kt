@@ -22,19 +22,14 @@ interface DepartmentRepository : JpaRepository<DepartmentModel, UUID> {
 
   @Query(
     """
-    select d from DepartmentModel d
-    where exists (
-      select 1 from StaffDepartmentModel sd
-      where sd.departmentId = d.id
-        and sd.establishmentId = :establishmentId
-        and sd.staffId = :staffId
-    )
-    and exists (
-      select 1 from EstablishmentDepartmentModel ed
-      where ed.departmentId = d.id
-        and ed.establishmentId = :establishmentId
-        and ed.active = true
-    )
+    select d from StaffDepartmentModel sd
+    join DepartmentModel d on d.id = sd.departmentId
+    join EstablishmentDepartmentModel ed
+      on ed.departmentId = d.id
+      and ed.establishmentId = sd.establishmentId
+    where sd.staffId = :staffId
+      and sd.establishmentId = :establishmentId
+      and ed.active = true
     """,
   )
   fun findActiveByStaffIdAndEstablishmentId(
