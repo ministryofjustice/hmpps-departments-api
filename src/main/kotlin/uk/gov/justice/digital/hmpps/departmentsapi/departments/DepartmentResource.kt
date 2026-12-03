@@ -52,4 +52,39 @@ class DepartmentResource(private val service: DepartmentService) {
   fun getActiveDepartments(
     @PathVariable("establishmentCode") establishmentCode: String,
   ): List<DepartmentResponse> = service.getActiveDepartments(establishmentCode)
+
+  @Tag(name = "Staff departments")
+  @Operation(
+    summary = "Get active departments for a staff member at an establishment",
+    description = "Returns the departments the given staff member is assigned to that are also active at the given establishment. Requires either the `ROLE_DEPARTMENTS__STAFF_ASSIGNMENTS_RW` or `ROLE_DEPARTMENTS__STAFF_ASSIGNMENTS_RO` role.",
+    security = [SecurityRequirement(name = "bearerAuth")],
+    responses = [
+      ApiResponse(
+        responseCode = "200",
+        description = "Active departments for the staff member returned successfully",
+        content = [
+          Content(
+            mediaType = MediaType.APPLICATION_JSON_VALUE,
+            array = ArraySchema(schema = Schema(implementation = DepartmentResponse::class)),
+          ),
+        ],
+      ),
+      ApiResponse(
+        responseCode = "401",
+        description = "Unauthorized to access this endpoint",
+        content = [Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = Schema(implementation = ErrorResponse::class))],
+      ),
+      ApiResponse(
+        responseCode = "403",
+        description = "Forbidden to access this endpoint. The token does not have either the `ROLE_DEPARTMENTS__STAFF_ASSIGNMENTS_RW` or `ROLE_DEPARTMENTS__STAFF_ASSIGNMENTS_RO` role.",
+        content = [Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = Schema(implementation = ErrorResponse::class))],
+      ),
+    ],
+  )
+  @GetMapping("/activeAt/{establishmentCode}/forStaff/{staffId}")
+  @PreAuthorize("hasAnyAuthority('ROLE_DEPARTMENTS__STAFF_ASSIGNMENTS_RW', 'ROLE_DEPARTMENTS__STAFF_ASSIGNMENTS_RO')")
+  fun getActiveDepartmentsForStaff(
+    @PathVariable("establishmentCode") establishmentCode: String,
+    @PathVariable("staffId") staffId: Long,
+  ): List<DepartmentResponse> = service.getActiveDepartmentsForStaff(staffId, establishmentCode)
 }

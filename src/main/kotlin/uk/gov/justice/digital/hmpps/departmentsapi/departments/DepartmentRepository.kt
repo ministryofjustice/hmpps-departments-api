@@ -19,4 +19,21 @@ interface DepartmentRepository : JpaRepository<DepartmentModel, UUID> {
     """,
   )
   fun findActiveByEstablishmentId(@Param("establishmentId") establishmentId: String): List<DepartmentModel>
+
+  @Query(
+    """
+    select d from StaffDepartmentModel sd
+    join DepartmentModel d on d.id = sd.departmentId
+    join EstablishmentDepartmentModel ed
+      on ed.departmentId = d.id
+      and ed.establishmentId = sd.establishmentId
+    where sd.staffId = :staffId
+      and sd.establishmentId = :establishmentId
+      and ed.active = true
+    """,
+  )
+  fun findActiveByStaffIdAndEstablishmentId(
+    @Param("staffId") staffId: Long,
+    @Param("establishmentId") establishmentId: String,
+  ): List<DepartmentModel>
 }

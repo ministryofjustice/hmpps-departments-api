@@ -38,7 +38,7 @@ class OpenApiConfiguration(buildProperties: BuildProperties) {
           .type(SecurityScheme.Type.HTTP)
           .scheme("bearer")
           .bearerFormat("JWT")
-          .description("A HMPPS Auth access token with either the `ROLE_DEPARTMENTS__DEPARTMENTS_RW` or `ROLE_DEPARTMENTS__DEPARTMENTS_RO` role."),
+          .description("A HMPPS Auth access token with either the `ROLE_DEPARTMENTS__DEPARTMENTS_RW`, `ROLE_DEPARTMENTS__DEPARTMENTS_RO`, `ROLE_DEPARTMENTS__STAFF_ASSIGNMENTS_RW` or `ROLE_DEPARTMENTS__STAFF_ASSIGNMENTS_RO` role."),
       ),
     )
 }
