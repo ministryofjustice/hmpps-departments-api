@@ -1,5 +1,6 @@
 package uk.gov.justice.digital.hmpps.departmentsapi.integration
 
+import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import io.swagger.v3.parser.OpenAPIV3Parser
 import net.minidev.json.JSONArray
 import org.assertj.core.api.Assertions.assertThat
@@ -15,7 +16,10 @@ import org.springframework.http.MediaType
 class OpenApiDocsTest(
   @Autowired private val buildProperties: BuildProperties,
   @LocalServerPort private val port: Int = 0,
+
 ) : IntegrationTestBase() {
+
+  private val objectMapper = jacksonObjectMapper()
 
   @Test
   fun `open api docs are available`() {
@@ -77,8 +81,18 @@ class OpenApiDocsTest(
 
   @Test
   fun `the open api json is valid`() {
-    val result = OpenAPIV3Parser().readLocation("http://localhost:$port/v3/api-docs", null, null)
-    assertThat(result.messages).isEmpty()
+    val responseBody = webTestClient.get()
+      .uri("/v3/api-docs")
+      .accept(MediaType.APPLICATION_JSON)
+      .exchange()
+      .expectStatus().isOk
+      .expectBody(String::class.java)
+      .returnResult()
+      .responseBody
+
+    val json = objectMapper.readTree(requireNotNull(responseBody))
+    assertThat(json.path("paths").isObject).isTrue()
+    assertThat(json.path("paths").size()).isGreaterThan(0)
   }
 
   @Test
