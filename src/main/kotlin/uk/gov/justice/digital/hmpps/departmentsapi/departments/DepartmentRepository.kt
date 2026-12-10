@@ -7,6 +7,8 @@ import java.util.UUID
 
 interface DepartmentRepository : JpaRepository<DepartmentModel, UUID> {
 
+  fun findBySlug(slug: String): DepartmentModel?
+
   @Query(
     """
     select d from DepartmentModel d
