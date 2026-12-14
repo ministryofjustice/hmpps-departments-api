@@ -1,6 +1,7 @@
 package uk.gov.justice.digital.hmpps.departmentsapi.departments
 
 import jakarta.validation.ValidationException
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
@@ -31,7 +32,12 @@ class DepartmentService(
 
     if (!staffDepartmentRepository.existsByStaffIdAndDepartmentIdAndEstablishmentId(staffId, department.id, establishmentId)) {
       staffDepartmentRepository.save(StaffDepartmentModel(UUID.randomUUID(), department.id, establishmentId, staffId))
+      log.info("Added staff member {} to department '{}' at establishment {}", staffId, departmentSlug, establishmentId)
     }
+  }
+
+  private companion object {
+    private val log = LoggerFactory.getLogger(DepartmentService::class.java)
   }
 }
 
