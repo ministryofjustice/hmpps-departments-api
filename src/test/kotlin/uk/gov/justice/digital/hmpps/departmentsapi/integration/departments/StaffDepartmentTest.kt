@@ -1,8 +1,10 @@
 package uk.gov.justice.digital.hmpps.departmentsapi.integration.departments
 
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.MediaType
 import uk.gov.justice.digital.hmpps.departmentsapi.departments.DepartmentModel
 import uk.gov.justice.digital.hmpps.departmentsapi.departments.DepartmentRepository
 import uk.gov.justice.digital.hmpps.departmentsapi.departments.EstablishmentDepartmentModel
@@ -75,5 +77,75 @@ class StaffDepartmentTest : IntegrationTestBase() {
       .headers(setAuthorisation(roles = listOf("ROLE_DEPARTMENTS__DEPARTMENTS_RW")))
       .exchange()
       .expectStatus().isForbidden
+  }
+
+  @Test
+  fun `assigns a staff member to an active department at an establishment`() {
+    val department = departmentRepository.save(DepartmentModel(UUID.randomUUID(), "Reception", "reception"))
+    establishmentDepartmentRepository.save(EstablishmentDepartmentModel(UUID.randomUUID(), department.id, "MDI", true))
+
+    webTestClient.put().uri("/staff-mappings").bodyValue(mapOf("staffId" to 485926L, "departmentSlug" to "reception", "establishmentCode" to "MDI"))
+      .headers(setAuthorisation(roles = listOf("ROLE_DEPARTMENTS__STAFF_ASSIGNMENTS_RW")))
+      .exchange()
+      .expectStatus().isNoContent
+
+    val assignments = staffDepartmentRepository.findAll()
+    assertThat(assignments).hasSize(1)
+    assertThat(assignments.first().staffId).isEqualTo(485926L)
+    assertThat(assignments.first().departmentId).isEqualTo(department.id)
+    assertThat(assignments.first().establishmentId).isEqualTo("MDI")
+  }
+
+  @Test
+  fun `assigning an existing assignment again does not create a duplicate`() {
+    val department = departmentRepository.save(DepartmentModel(UUID.randomUUID(), "Reception", "reception"))
+    establishmentDepartmentRepository.save(EstablishmentDepartmentModel(UUID.randomUUID(), department.id, "MDI", true))
+    staffDepartmentRepository.save(StaffDepartmentModel(UUID.randomUUID(), department.id, "MDI", 485926L))
+
+    webTestClient.put().uri("/staff-mappings").bodyValue(mapOf("staffId" to 485926L, "departmentSlug" to "reception", "establishmentCode" to "MDI"))
+      .headers(setAuthorisation(roles = listOf("ROLE_DEPARTMENTS__STAFF_ASSIGNMENTS_RW")))
+      .exchange()
+      .expectStatus().isNoContent
+
+    assertThat(staffDepartmentRepository.findAll()).hasSize(1)
+  }
+
+  @Test
+  fun `returns not found when the department slug does not exist`() {
+    webTestClient.put().uri("/staff-mappings").bodyValue(mapOf("staffId" to 485926L, "departmentSlug" to "unknown-department", "establishmentCode" to "MDI"))
+      .headers(setAuthorisation(roles = listOf("ROLE_DEPARTMENTS__STAFF_ASSIGNMENTS_RW")))
+      .exchange()
+      .expectStatus().isNotFound
+
+    assertThat(staffDepartmentRepository.findAll()).isEmpty()
+  }
+
+  @Test
+  fun `returns bad request when the department is not active at the establishment`() {
+    val department = departmentRepository.save(DepartmentModel(UUID.randomUUID(), "Reception", "reception"))
+    establishmentDepartmentRepository.save(EstablishmentDepartmentModel(UUID.randomUUID(), department.id, "MDI", false))
+
+    webTestClient.put().uri("/staff-mappings").bodyValue(mapOf("staffId" to 485926L, "departmentSlug" to "reception", "establishmentCode" to "MDI"))
+      .headers(setAuthorisation(roles = listOf("ROLE_DEPARTMENTS__STAFF_ASSIGNMENTS_RW")))
+      .exchange()
+      .expectStatus().isBadRequest
+
+    assertThat(staffDepartmentRepository.findAll()).isEmpty()
+  }
+
+  @Test
+  fun `assigning a staff member is forbidden with only the staff assignments read role`() {
+    webTestClient.put().uri("/staff-mappings").bodyValue(mapOf("staffId" to 485926L, "departmentSlug" to "reception", "establishmentCode" to "MDI"))
+      .headers(setAuthorisation(roles = listOf("ROLE_DEPARTMENTS__STAFF_ASSIGNMENTS_RO")))
+      .exchange()
+      .expectStatus().isForbidden
+  }
+
+  @Test
+  fun `returns bad request when the request body is not valid json`() {
+    webTestClient.put().uri("/staff-mappings").contentType(MediaType.APPLICATION_JSON).bodyValue("{\"staffId\":")
+      .headers(setAuthorisation(roles = listOf("ROLE_DEPARTMENTS__STAFF_ASSIGNMENTS_RW")))
+      .exchange()
+      .expectStatus().isBadRequest
   }
 }
