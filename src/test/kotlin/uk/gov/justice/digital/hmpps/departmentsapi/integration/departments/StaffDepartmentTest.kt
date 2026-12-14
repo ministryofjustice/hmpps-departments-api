@@ -4,6 +4,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.MediaType
 import uk.gov.justice.digital.hmpps.departmentsapi.departments.DepartmentModel
 import uk.gov.justice.digital.hmpps.departmentsapi.departments.DepartmentRepository
 import uk.gov.justice.digital.hmpps.departmentsapi.departments.EstablishmentDepartmentModel
@@ -83,7 +84,7 @@ class StaffDepartmentTest : IntegrationTestBase() {
     val department = departmentRepository.save(DepartmentModel(UUID.randomUUID(), "Reception", "reception"))
     establishmentDepartmentRepository.save(EstablishmentDepartmentModel(UUID.randomUUID(), department.id, "MDI", true))
 
-    webTestClient.put().uri("/departments/reception/activeAt/MDI/forStaff/485926")
+    webTestClient.put().uri("/staff-mappings").bodyValue(mapOf("staffId" to 485926L, "departmentSlug" to "reception", "establishmentCode" to "MDI"))
       .headers(setAuthorisation(roles = listOf("ROLE_DEPARTMENTS__STAFF_ASSIGNMENTS_RW")))
       .exchange()
       .expectStatus().isNoContent
@@ -101,7 +102,7 @@ class StaffDepartmentTest : IntegrationTestBase() {
     establishmentDepartmentRepository.save(EstablishmentDepartmentModel(UUID.randomUUID(), department.id, "MDI", true))
     staffDepartmentRepository.save(StaffDepartmentModel(UUID.randomUUID(), department.id, "MDI", 485926L))
 
-    webTestClient.put().uri("/departments/reception/activeAt/MDI/forStaff/485926")
+    webTestClient.put().uri("/staff-mappings").bodyValue(mapOf("staffId" to 485926L, "departmentSlug" to "reception", "establishmentCode" to "MDI"))
       .headers(setAuthorisation(roles = listOf("ROLE_DEPARTMENTS__STAFF_ASSIGNMENTS_RW")))
       .exchange()
       .expectStatus().isNoContent
@@ -111,7 +112,7 @@ class StaffDepartmentTest : IntegrationTestBase() {
 
   @Test
   fun `returns not found when the department slug does not exist`() {
-    webTestClient.put().uri("/departments/unknown-department/activeAt/MDI/forStaff/485926")
+    webTestClient.put().uri("/staff-mappings").bodyValue(mapOf("staffId" to 485926L, "departmentSlug" to "unknown-department", "establishmentCode" to "MDI"))
       .headers(setAuthorisation(roles = listOf("ROLE_DEPARTMENTS__STAFF_ASSIGNMENTS_RW")))
       .exchange()
       .expectStatus().isNotFound
@@ -124,7 +125,7 @@ class StaffDepartmentTest : IntegrationTestBase() {
     val department = departmentRepository.save(DepartmentModel(UUID.randomUUID(), "Reception", "reception"))
     establishmentDepartmentRepository.save(EstablishmentDepartmentModel(UUID.randomUUID(), department.id, "MDI", false))
 
-    webTestClient.put().uri("/departments/reception/activeAt/MDI/forStaff/485926")
+    webTestClient.put().uri("/staff-mappings").bodyValue(mapOf("staffId" to 485926L, "departmentSlug" to "reception", "establishmentCode" to "MDI"))
       .headers(setAuthorisation(roles = listOf("ROLE_DEPARTMENTS__STAFF_ASSIGNMENTS_RW")))
       .exchange()
       .expectStatus().isBadRequest
@@ -134,9 +135,17 @@ class StaffDepartmentTest : IntegrationTestBase() {
 
   @Test
   fun `assigning a staff member is forbidden with only the staff assignments read role`() {
-    webTestClient.put().uri("/departments/reception/activeAt/MDI/forStaff/485926")
+    webTestClient.put().uri("/staff-mappings").bodyValue(mapOf("staffId" to 485926L, "departmentSlug" to "reception", "establishmentCode" to "MDI"))
       .headers(setAuthorisation(roles = listOf("ROLE_DEPARTMENTS__STAFF_ASSIGNMENTS_RO")))
       .exchange()
       .expectStatus().isForbidden
+  }
+
+  @Test
+  fun `returns bad request when the request body is not valid json`() {
+    webTestClient.put().uri("/staff-mappings").contentType(MediaType.APPLICATION_JSON).bodyValue("{\"staffId\":")
+      .headers(setAuthorisation(roles = listOf("ROLE_DEPARTMENTS__STAFF_ASSIGNMENTS_RW")))
+      .exchange()
+      .expectStatus().isBadRequest
   }
 }
