@@ -87,5 +87,4 @@ class DepartmentResource(private val service: DepartmentService) {
     @PathVariable("establishmentCode") establishmentCode: String,
     @PathVariable("staffId") staffId: Long,
   ): List<DepartmentResponse> = service.getActiveDepartmentsForStaff(staffId, establishmentCode)
-
 }
